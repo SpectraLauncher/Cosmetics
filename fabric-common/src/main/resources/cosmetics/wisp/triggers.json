@@ -1,0 +1,12 @@
+[
+ {
+  "on": "idle",
+  "animation": "idle"
+ },
+ {
+  "on": "tick",
+  "animation": "spin",
+  "priority": 2,
+  "chance": 0.006
+ }
+]

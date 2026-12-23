@@ -1,0 +1,139 @@
+def target = new groovy.json.JsonSlurper().parse(rootProject.file('versions.json')).find {
+    "fabric-${it.minecraft}" == project.name
+}
+ext.target = target
+if (target.legacy) {
+    repositories { maven { url = 'https://maven.legacyfabric.net/' } }
+    configurations.configureEach {
+        resolutionStrategy.dependencySubstitution {
+            substitute module("net.fabricmc:intermediary:${target.minecraft}") using module("net.legacyfabric:intermediary:${target.minecraft}")
+        }
+    }
+}
+version = providers.gradleProperty('mod_version').get()
+base { archivesName = "spectra-cosmetics-${project.name}" }
+dependencies {
+    minecraft "com.mojang:minecraft:${target.minecraft}"
+    if (target.legacy) mappings legacy.yarn(target.minecraft, target.yarnBuild as int)
+    else if (!target.minecraft.startsWith('26.')) mappings loom.officialMojangMappings()
+    if (target.minecraft.startsWith('26.')) implementation "net.fabricmc:fabric-loader:${target.loader}"
+    else modImplementation "net.fabricmc:fabric-loader:${target.loader}"
+    implementation project(':core')
+    if (!target.legacy) {
+        def resources = new groovy.json.JsonSlurper().parse(rootProject.file('fabric-resource-versions.json'))[target.minecraft]
+        resources.modules.each { coordinate ->
+            include(coordinate) { transitive = false }
+            if (target.minecraft.startsWith('26.')) runtimeOnly coordinate
+            else modRuntimeOnly coordinate
+        }
+    }
+}
+java { toolchain.languageVersion = JavaLanguageVersion.of(target.java as int) }
+sourceSets.main {
+    java.setSrcDirs([rootProject.file('fabric-common/src/main/java'),
+                     rootProject.file("adapters/${target.renderer}/java"),
+                     rootProject.file(target.legacy ? 'adapters/yarn-legacy/java' : 'adapters/mojmap/java'),
+                     rootProject.file("fabric-${target.minecraft}/src/main/java")])
+    resources.setSrcDirs([rootProject.file('fabric-common/src/main/resources'), project.file('src/main/resources')])
+}
+if (project.hasProperty('selftest')) {
+    if (!rootProject.file("selftest/${target.minecraft}/java").isDirectory()) {
+        throw new GradleException("No world-creation self-test for ${target.minecraft}")
+    }
+    sourceSets.main.java.srcDirs(rootProject.file('selftest/support/java'), rootProject.file((target.java as int) < 17 ? 'selftest/portable/java' : 'selftest/common/java'), rootProject.file("selftest/${target.minecraft}/java"))
+}
+def accessFile = project.file('src/main/resources/spectra_cosmetics.accesswidener')
+if (accessFile.isFile()) loom.accessWidenerPath = accessFile
+
+def metadataDir = layout.buildDirectory.dir('generated/metadata')
+tasks.register('modMetadata') {
+    inputs.file rootProject.file('versions.json')
+    inputs.property 'modVersion', project.version.toString()
+    inputs.property 'usesAccessWidener', accessFile.isFile()
+    inputs.property 'renderer', target.renderer
+    outputs.dir metadataDir
+    doLast {
+        def dir = metadataDir.get().asFile
+        dir.mkdirs()
+        new File(dir, 'fabric.mod.json').text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([
+            schemaVersion: 1, id: 'spectra_cosmetics', version: project.version.toString(),
+            name: 'Spectra Cosmetics', license: 'AGPL-3.0-only', environment: 'client', mixins: ['spectra_cosmetics.mixins.json'],
+            depends: [fabricloader: ">=${target.minimumLoader}", minecraft: target.minecraft, java: ">=${target.java}"]
+        ]))
+        if (accessFile.isFile()) {
+            def modFile = new File(dir, 'fabric.mod.json')
+            def metadata = new groovy.json.JsonSlurper().parse(modFile)
+            metadata.accessWidener = 'spectra_cosmetics.accesswidener'
+            modFile.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(metadata))
+        }
+        def mixins = ['MinecraftMixin', 'PlayerRendererMixin', 'LevelRendererMixin', 'SkinMixin']
+        mixins.add('NameplateMixin')
+        if (target.renderer in ['state', 'queue', 'avatar']) { mixins.add('PlayerRenderStateMixin'); mixins.add('PlayerModelVisibilityMixin') }
+        new File(dir, 'spectra_cosmetics.mixins.json').text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([
+            required: true, minVersion: '0.8.4', package: 'app.spectra.cosmetics.fabric.mixin',
+            compatibilityLevel: "JAVA_${target.java}", client: mixins, injectors: [defaultRequire: 1]
+        ]))
+    }
+}
+sourceSets.main.resources.srcDir metadataDir
+tasks.named('processResources') { dependsOn 'modMetadata' }
+loom {
+    runs {
+        client {
+            programArgs '--username', 'SpectraDev'
+            if (project.hasProperty('selftest')) vmArg '-Dspectra.cosmetics.selftest=true'
+        }
+    }
+}
+tasks.withType(JavaCompile).configureEach {
+    if ((target.java as int) == 8) javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(17) }
+    options.release = target.java as int
+    options.encoding = 'UTF-8'
+}
+jar {
+    from project(':core').sourceSets.main.output
+    if (!project.hasProperty('selftest')) exclude '**/SelfTest*', '**/TestPlatform*'
+}
+
+// Export the SDK actually used by this target, for the Forge packager. No
+// Minecraft classes or loader libraries are included in the resulting mod.
+tasks.register('exportSdk') {
+    dependsOn 'jar'
+    inputs.file(tasks.named('jar').flatMap { it.archiveFile })
+    inputs.files(configurations.compileClasspath)
+    def output = layout.buildDirectory.file('forge-sdk.json')
+    outputs.file output
+    doLast {
+        output.get().asFile.text = groovy.json.JsonOutput.toJson([
+            classpath: configurations.compileClasspath.files.collect { it.absolutePath },
+            jar: tasks.jar.archiveFile.get().asFile.absolutePath
+        ])
+    }
+}
+tasks.register('prodClient', project.plugins.getPlugin(target.plugin).class.classLoader.loadClass('net.fabricmc.loom.task.prod.ClientProductionRunTask')) {
+    jvmArgs.add('-Dspectra.cosmetics.selftest=' + project.hasProperty('selftest'))
+    if (project.hasProperty('particleTest')) jvmArgs.add('-Dspectra.cosmetics.selftest.particles=true')
+    if (project.hasProperty('particleSwitch')) jvmArgs.add('-Dspectra.cosmetics.selftest.particleSwitch=true')
+    if (project.hasProperty('particleTest')) {
+        def root = rootProject.file(providers.gradleProperty('particleRunRoot').getOrElse('build/particle-runs'))
+        def game = new File(root, target.minecraft)
+        def nonce = java.util.UUID.randomUUID().toString()
+        runDir.set(game)
+        jvmArgs.add('-Dspectra.cosmetics.selftest.nonce=' + nonce)
+        doFirst {
+            def selected = providers.gradleProperty('particleCosmetic').getOrElse('wisp')
+            def config = new File(game, 'config/spectra-cosmetics/wisp')
+            new File(game, 'config').mkdirs()
+            if (!project.hasProperty('particleCosmetic')) config.mkdirs()
+            new File(game, 'config/spectra-cosmetics.json').text = groovy.json.JsonOutput.toJson([wear: [selected], everyone: false])
+            new File(game, 'expected-nonce.txt').text = nonce
+            if (!project.hasProperty('particleCosmetic')) ['particle.json', 'particle.png'].each { name ->
+                java.nio.file.Files.copy(rootProject.file(providers.gradleProperty('particleTemplate').getOrElse('template/particles/wisp') + '/' + name).toPath(),
+                    new File(config, name).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }
+        }
+    }
+    def artifact = target.minecraft.startsWith('26.') ? tasks.named('jar') : tasks.named('remapJar')
+    mods.from(artifact.flatMap { it.archiveFile })
+    dependsOn artifact
+}

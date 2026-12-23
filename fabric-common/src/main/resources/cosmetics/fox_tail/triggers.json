@@ -1,0 +1,16 @@
+[
+ {
+  "on": "idle",
+  "animation": "idle"
+ },
+ {
+  "on": "hurt",
+  "animation": "startle",
+  "priority": 9
+ },
+ {
+  "on": "land",
+  "animation": "startle",
+  "priority": 3
+ }
+]

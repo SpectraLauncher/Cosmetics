@@ -1,0 +1,30 @@
+// Everything that does not know about Minecraft: model and animation formats,
+// Molang, posing. Shared by every game version.
+plugins {
+    id 'java-library'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // The game ships it.
+    compileOnly 'com.google.code.gson:gson:2.2.4'
+    testImplementation 'com.google.code.gson:gson:2.10.1'
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+java { sourceCompatibility = JavaVersion.VERSION_1_8; targetCompatibility = JavaVersion.VERSION_1_8 }
+tasks.named('compileJava', JavaCompile) {
+    options.release = 8
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('compileTestJava', JavaCompile) { options.release = 17; options.encoding = 'UTF-8' }
+test {
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
+    useJUnitPlatform()
+}

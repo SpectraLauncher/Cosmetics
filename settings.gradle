@@ -1,0 +1,18 @@
+pluginManagement {
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        maven { url = 'https://maven.legacyfabric.net/' }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+rootProject.name = 'spectra-cosmetics'
+include 'core'
+include 'build-tools'
+project(':build-tools').projectDir = file('tools/build-tools')
+def targets = new groovy.json.JsonSlurper().parse(file('versions.json'))
+def selected = providers.gradleProperty('minecraft').orNull?.split(',')?.toList()
+if (selected && selected.any { v -> !targets.any { it.minecraft == v } }) {
+    throw new GradleException("Unknown Minecraft target: ${selected}")
+}
+targets.findAll { !selected || it.minecraft in selected }.each { include "fabric-${it.minecraft}" }

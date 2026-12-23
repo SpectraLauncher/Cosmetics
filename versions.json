@@ -1,0 +1,182 @@
+[
+  {
+    "minecraft": "1.8.9",
+    "java": 8,
+    "renderer": "opengl",
+    "loader": "0.18.4",
+    "minimumLoader": "0.16.0",
+    "plugin": "net.fabricmc.fabric-loom-remap",
+    "legacy": true,
+    "yarnBuild": 604
+  },
+  {
+    "minecraft": "1.12.2",
+    "java": 8,
+    "renderer": "opengl",
+    "loader": "0.18.4",
+    "minimumLoader": "0.16.0",
+    "plugin": "net.fabricmc.fabric-loom-remap",
+    "legacy": true,
+    "yarnBuild": 604
+  },
+  {
+    "minecraft": "1.16.5",
+    "java": 8,
+    "renderer": "matrix116",
+    "loader": "0.18.4",
+    "minimumLoader": "0.16.0",
+    "plugin": "net.fabricmc.fabric-loom-remap"
+  },
+  {
+    "minecraft": "1.17",
+    "java": 16,
+    "renderer": "legacy",
+    "loader": "0.18.4",
+    "minimumLoader": "0.16.0",
+    "plugin": "net.fabricmc.fabric-loom-remap"
+  },
+  {
+    "minecraft": "1.17.1",
+    "java": 16,
+    "renderer": "legacy",
+    "loader": "0.18.4",
+    "minimumLoader": "0.16.0",
+    "plugin": "net.fabricmc.fabric-loom-remap"
+  },
+  {
+    "minecraft": "1.18.2",
+    "java": 17,
+    "renderer": "legacy",
+    "loader": "0.18.4",
+    "minimumLoader": "0.16.0",
+    "plugin": "net.fabricmc.fabric-loom-remap"
+  },
+  {
+    "minecraft": "1.19.2",
+    "java": 17,
+    "renderer": "legacy",
+    "loader": "0.18.4",
+    "minimumLoader": "0.16.0",
+    "plugin": "net.fabricmc.fabric-loom-remap"
+  },
+  {
+    "minecraft": "1.20.1",
+    "java": 17,
+    "renderer": "buffer",
+    "loader": "0.18.4",
+    "minimumLoader": "0.16.0",
+    "plugin": "net.fabricmc.fabric-loom-remap"
+  },
+  {
+    "minecraft": "1.20.4",
+    "java": 17,
+    "renderer": "buffer",
+    "loader": "0.18.4",
+    "minimumLoader": "0.16.0",
+    "plugin": "net.fabricmc.fabric-loom-remap"
+  },
+  {
+    "minecraft": "1.20.6",
+    "java": 21,
+    "renderer": "buffer",
+    "loader": "0.18.4",
+    "minimumLoader": "0.16.0",
+    "plugin": "net.fabricmc.fabric-loom-remap"
+  },
+  {
+    "minecraft": "1.21",
+    "java": 21,
+    "renderer": "direct",
+    "loader": "0.18.4",
+    "minimumLoader": "0.16.0",
+    "plugin": "net.fabricmc.fabric-loom-remap"
+  },
+  {
+    "minecraft": "1.21.1",
+    "java": 21,
+    "renderer": "direct",
+    "loader": "0.18.4",
+    "minimumLoader": "0.16.0",
+    "plugin": "net.fabricmc.fabric-loom-remap"
+  },
+  {
+    "minecraft": "1.21.4",
+    "java": 21,
+    "renderer": "state",
+    "loader": "0.18.4",
+    "minimumLoader": "0.16.9",
+    "plugin": "net.fabricmc.fabric-loom-remap"
+  },
+  {
+    "minecraft": "1.21.5",
+    "java": 21,
+    "renderer": "state",
+    "loader": "0.18.4",
+    "minimumLoader": "0.16.10",
+    "plugin": "net.fabricmc.fabric-loom-remap"
+  },
+  {
+    "minecraft": "1.21.8",
+    "java": 21,
+    "renderer": "state",
+    "loader": "0.18.4",
+    "minimumLoader": "0.16.13",
+    "plugin": "net.fabricmc.fabric-loom-remap"
+  },
+  {
+    "minecraft": "1.21.9",
+    "java": 21,
+    "renderer": "queue",
+    "loader": "0.18.4",
+    "minimumLoader": "0.17.0",
+    "plugin": "net.fabricmc.fabric-loom-remap"
+  },
+  {
+    "minecraft": "1.21.10",
+    "java": 21,
+    "renderer": "queue",
+    "loader": "0.18.4",
+    "minimumLoader": "0.17.0",
+    "plugin": "net.fabricmc.fabric-loom-remap"
+  },
+  {
+    "minecraft": "1.21.11",
+    "java": 21,
+    "renderer": "avatar",
+    "loader": "0.18.4",
+    "minimumLoader": "0.17.3",
+    "plugin": "net.fabricmc.fabric-loom-remap"
+  },
+  {
+    "minecraft": "26.1",
+    "java": 25,
+    "renderer": "avatar",
+    "loader": "0.19.3",
+    "minimumLoader": "0.19.0",
+    "plugin": "net.fabricmc.fabric-loom"
+  },
+  {
+    "minecraft": "26.2",
+    "java": 25,
+    "renderer": "avatar",
+    "loader": "0.19.3",
+    "minimumLoader": "0.19.0",
+    "plugin": "net.fabricmc.fabric-loom"
+  },
+  {
+    "minecraft": "26.3",
+    "java": 25,
+    "renderer": "avatar",
+    "loader": "0.20.1",
+    "minimumLoader": "0.19.3",
+    "plugin": "net.fabricmc.fabric-loom"
+  },
+  {
+    "minecraft": "26.4",
+    "java": 25,
+    "renderer": "avatar",
+    "loader": "0.20.1",
+    "minimumLoader": "0.20.0",
+    "plugin": "net.fabricmc.fabric-loom"
+  }
+]

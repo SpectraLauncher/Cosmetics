@@ -1,0 +1,16 @@
+[
+ {
+  "on": "idle",
+  "animation": "idle"
+ },
+ {
+  "on": "jump",
+  "animation": "hop",
+  "priority": 5
+ },
+ {
+  "on": "sneak",
+  "animation": "fold",
+  "priority": 4
+ }
+]

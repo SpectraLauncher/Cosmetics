@@ -1,0 +1,21 @@
+plugins { id 'java' }
+repositories {
+    maven { url = 'https://maven.fabricmc.net/' }
+    mavenCentral()
+}
+dependencies {
+    implementation 'net.fabricmc:tiny-remapper:0.14.0'
+    // 26.3+ ships LWJGL with Java 27 classes, newer than tiny-remapper's own ASM reads.
+    implementation 'org.ow2.asm:asm:9.10.1'
+    implementation 'org.ow2.asm:asm-commons:9.10.1'
+    implementation 'org.ow2.asm:asm-tree:9.10.1'
+    implementation 'org.ow2.asm:asm-util:9.10.1'
+    implementation 'org.ow2.asm:asm-analysis:9.10.1'
+}
+java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
+tasks.register('exportRuntime') {
+    dependsOn 'classes'
+    def output = layout.buildDirectory.file('runtime.txt')
+    outputs.file output
+    doLast { output.get().asFile.text = sourceSets.main.runtimeClasspath.asPath }
+}

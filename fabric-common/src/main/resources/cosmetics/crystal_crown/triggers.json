@@ -1,0 +1,11 @@
+[
+ {
+  "on": "idle",
+  "animation": "idle"
+ },
+ {
+  "on": "swing",
+  "animation": "flare",
+  "priority": 5
+ }
+]

@@ -1,0 +1,86 @@
+plugins { id 'base' }
+def targets = new groovy.json.JsonSlurper().parse(file('versions.json'))
+tasks.register('collectMods', Sync) {
+    into layout.buildDirectory.dir('distributions')
+    targets.each { target ->
+        def module = findProject(":fabric-${target.minecraft}")
+        if (module != null) {
+            def jarTask = target.minecraft.startsWith('26.') ? 'jar' : 'remapJar'
+            dependsOn "${module.path}:${jarTask}"
+            from module.tasks.named(jarTask).flatMap { it.archiveFile }
+        }
+    }
+    from('versions.json')
+}
+tasks.named('assemble') { dependsOn tasks.named('collectMods') }
+tasks.named('check') { dependsOn ':core:test' }
+
+def forgeVersions = new groovy.json.JsonSlurper().parse(file('forge-versions.json'))
+def forgeTargets = targets.findAll { forgeVersions.containsKey(it.minecraft) && findProject(":fabric-${it.minecraft}") != null }
+tasks.register('forgeMods', Exec) {
+    group = 'build'
+    description = 'Builds Forge artifacts from the selected exact game SDKs.'
+    dependsOn ':build-tools:exportRuntime'
+    forgeTargets.each { dependsOn ":fabric-${it.minecraft}:exportSdk" }
+    doFirst {
+        if (forgeTargets.isEmpty()) throw new GradleException('No Forge release exists for the selected Minecraft target.')
+        def compiler = project(':build-tools').javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) }.get()
+        commandLine 'python', file('tools/forge.py').absolutePath, '--minecraft', forgeTargets.collect { it.minecraft }.join(','),
+            '--javac', compiler.executablePath.asFile.absolutePath
+    }
+}
+tasks.register('collectForgeMods', Sync) {
+    group = 'build'
+    dependsOn 'forgeMods'
+    into layout.buildDirectory.dir(project.hasProperty('selftest') ? 'forge-selftest' : 'distributions-forge')
+    forgeTargets.each { target ->
+        from file("forge-${target.minecraft}/build/${project.hasProperty('selftest') ? 'test-libs' : 'libs'}/spectra-cosmetics-forge-${target.minecraft}-${providers.gradleProperty('mod_version').get()}.jar")
+    }
+    from 'forge-versions.json'
+}
+
+def neoVersions = new groovy.json.JsonSlurper().parse(file('neoforge-versions.json'))
+def neoTargets = targets.findAll { neoVersions.containsKey(it.minecraft) && findProject(":fabric-${it.minecraft}") != null }
+tasks.register('neoforgeMods', Exec) {
+    group = 'build'
+    description = 'Builds NeoForge artifacts from the selected exact game SDKs.'
+    dependsOn ':build-tools:exportRuntime'
+    neoTargets.each { dependsOn ":fabric-${it.minecraft}:exportSdk" }
+    doFirst {
+        if (neoTargets.isEmpty()) throw new GradleException('No NeoForge release exists for the selected Minecraft target.')
+        def compiler = project(':build-tools').javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) }.get()
+        commandLine 'python', file('tools/neoforge.py').absolutePath, '--minecraft', neoTargets.collect { it.minecraft }.join(','),
+            '--javac', compiler.executablePath.asFile.absolutePath
+    }
+}
+tasks.register('collectNeoForgeMods', Sync) {
+    group = 'build'
+    dependsOn 'neoforgeMods'
+    into layout.buildDirectory.dir(project.hasProperty('selftest') ? 'neoforge-selftest' : 'distributions-neoforge')
+    neoTargets.each { target ->
+        from file("neoforge-${target.minecraft}/build/${project.hasProperty('selftest') ? 'test-libs' : 'libs'}/spectra-cosmetics-neoforge-${target.minecraft}-${providers.gradleProperty('mod_version').get()}.jar")
+    }
+    from 'neoforge-versions.json'
+}
+
+// Loom shares its asset cache across targets. Tell Gradle about the ordering
+// when several game clients are requested in one invocation.
+gradle.projectsEvaluated {
+    if (project.hasProperty('particleTest')) {
+        def previous = null
+        targets.each { target ->
+            def module = findProject(":fabric-${target.minecraft}")
+            if (module != null) {
+                def task = module.tasks.named('prodClient').get()
+                if (previous != null) task.mustRunAfter previous
+                previous = task
+            }
+        }
+    }
+    def downloads = subprojects.collect { it.tasks.matching { it.name == 'downloadAssets' } }
+    subprojects.each { module ->
+        module.tasks.matching { it.name in ['runClient', 'prodClient'] }.configureEach {
+            mustRunAfter downloads
+        }
+    }
+}
