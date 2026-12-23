@@ -119,6 +119,14 @@ Skin masks, armour and clipping rules, slim-arm models, first-person arms, left/
 
 `tools/samples.py` draws the four sample cosmetics.
 
+## Releases
+
+GitHub Actions (`.github/workflows/build.yml`) tests and builds every mod on each push. To release, set `mod_version` in `gradle.properties`, commit, and push a matching tag such as `v0.7.2`. The release holds one ZIP to unpack into the launcher's `src-tauri/resources/cosmetics`. To check that a ZIP was built there:
+
+```
+gh attestation verify spectra-cosmetics-v0.7.2.zip --repo SpectraLauncher/Cosmetics
+```
+
 ## License
 
 Spectra Cosmetics is licensed under the [GNU Affero General Public License v3.0](LICENCE) (AGPL-3.0-only). The Fabric API modules nested in the Fabric jars keep their own Apache-2.0 license, see `docs/THIRD_PARTY.md`.

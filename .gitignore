@@ -4,3 +4,4 @@ run/
 *.class
 .idea/
 __pycache__/
+out/

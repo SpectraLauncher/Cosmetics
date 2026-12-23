@@ -1,0 +1,96 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['**.md']
+  pull_request:
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that the tag matches the mod version
+        if: github.ref_type == 'tag'
+        run: grep -qx "mod_version=${GITHUB_REF_NAME#v}" gradle.properties
+
+      # Every game version compiles against its own Java. The last one runs Gradle.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: |
+            8
+            16
+            17
+            21
+            25
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      # No build cache: released mods come only from this commit and the pinned dependencies.
+      - name: Test and build every mod
+        run: >
+          ./gradlew --no-daemon --stacktrace
+          "-Porg.gradle.java.installations.paths=$JAVA_HOME_8_X64,$JAVA_HOME_16_X64,$JAVA_HOME_17_X64,$JAVA_HOME_21_X64,$JAVA_HOME_25_X64"
+          build collectForgeMods collectNeoForgeMods
+
+      # The bundlers verify each mod, then lay them out as the launcher's
+      # src-tauri/resources/cosmetics folder. They only ask for a Cargo.toml.
+      - name: Verify the mods and lay them out for the launcher
+        run: |
+          mkdir -p out/src-tauri
+          touch out/src-tauri/Cargo.toml
+          for script in bundle bundle_forge bundle_neoforge; do
+            python "tools/$script.py" --launcher out
+          done
+          cp LICENCE out/src-tauri/resources/cosmetics/
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: launcher-cosmetics
+          path: out/src-tauri/resources/cosmetics
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: launcher-cosmetics
+          path: cosmetics
+
+      - name: Pack the mods
+        run: cd cosmetics && zip -qr "../spectra-cosmetics-$GITHUB_REF_NAME.zip" .
+
+      # Lets anyone check that the file was built here, from this commit.
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: spectra-cosmetics-*.zip
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" spectra-cosmetics-*.zip
+          --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
