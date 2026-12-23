@@ -121,10 +121,10 @@ Skin masks, armour and clipping rules, slim-arm models, first-person arms, left/
 
 ## Releases
 
-GitHub Actions (`.github/workflows/build.yml`) tests and builds every mod on each push. To release, set `mod_version` in `gradle.properties`, commit, and push a matching tag such as `v0.7.2`. The release holds one ZIP to unpack into the launcher's `src-tauri/resources/cosmetics`. To check that a ZIP was built there:
+GitHub Actions (`.github/workflows/build.yml`) tests and builds every mod on each push. To release, set `mod_version` in `gradle.properties`, commit, and push a matching tag such as `v0.7.3`. The release holds one ZIP to unpack into the launcher's `src-tauri/resources/cosmetics`. To check that a ZIP was built there:
 
 ```
-gh attestation verify spectra-cosmetics-v0.7.2.zip --repo SpectraLauncher/Cosmetics
+gh attestation verify spectra-cosmetics-v0.7.3.zip --repo SpectraLauncher/Cosmetics
 ```
 
 ## License
